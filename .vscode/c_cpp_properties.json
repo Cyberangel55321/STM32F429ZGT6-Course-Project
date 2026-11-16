@@ -1,0 +1,32 @@
+{
+    "configurations": 
+    [
+        {
+            "browse": 
+            {
+                "limitSymbolsToIncludedHeaders": true
+            },
+            "cStandard": "c99",     
+            "compilerPath": "F:/Env/gcc-arm-none-eabi-10.3-2021.10-win32/10_2021.10/bin/arm-none-eabi-gcc",
+            "cppStandard": "c++11",
+            "defines": 
+            [ 
+                "STM32F429xx",
+                "USE_HAL_DRIVER",
+            ],
+            "includePath":
+            [
+                "Core/Inc",
+
+                "Drivers/CMSIS/Device/ST/STM32F4xx/Include",
+                "Drivers/CMSIS/Include",
+
+                "Drivers/STM32F4xx_HAL_Driver/Inc",
+                "Drivers/STM32F4xx_HAL_Driver/Inc/Legacy",
+            ],
+            "intelliSenseMode": "windows-gcc-arm",
+            "name": "ARM32"
+        }
+    ],
+    "version": 4
+}

@@ -1,3 +1,36 @@
 {
-    "cmake.sourceDirectory": "D:/All material/大学课程/大四(上)/程序设计与算法综合训练/F429ZGT6/Drivers/CMSIS/NN"
+    "cmake.sourceDirectory": "D:/All material/大学课程/大四(上)/程序设计与算法综合训练/F429ZGT6/Drivers/CMSIS/NN",
+
+    "files.associations": 
+    {
+        "*.c": "cpp",
+        "stm32f4xx_adc.h": "c",
+        "stm32f4xx.h": "c",
+        "concepts": "cpp",
+        "cstdio": "cpp",
+        "type_traits": "cpp",
+        "new": "cpp",
+        "typeinfo": "cpp",
+        "compare": "cpp",
+        "cmath": "cpp",
+        "limits": "cpp"
+    },
+
+    "files.exclude": 
+    {
+        "**/MDK-ARM": true,
+        "**/*.mxproject": true,
+        "**/*.ioc": true,
+    },
+
+    "files.autoGuessEncoding": false,
+
+    "files.encoding": "gb2312",
+
+    "C_Cpp.codeAnalysis.clangTidy.checks.disabled": 
+    [
+        "clang-diagnostic-error"
+    ],
+    
+    "C_Cpp.errorSquiggles": "enabled"
 }
