@@ -21,6 +21,7 @@
         "**/MDK-ARM": true,
         "**/*.mxproject": true,
         "**/*.ioc": true,
+        "**/.codex_artifacts": true,
     },
 
     "files.autoGuessEncoding": false,
