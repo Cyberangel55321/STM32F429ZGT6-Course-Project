@@ -43,8 +43,10 @@ AGENTS.md
 .codex_artifacts/
 host
 *.bat
-*.txt
 data
+Icon
+packaging
+tests
 
 # Python
 __pycache__/
@@ -53,5 +55,3 @@ __pycache__/
 .pytest_cache/
 .python-runtime/
 .uv-cache/
-.venv-new/
-.venv-torch/

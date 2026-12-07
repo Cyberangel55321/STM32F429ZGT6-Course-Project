@@ -1,5 +1,5 @@
 {
-    "cmake.sourceDirectory": "D:/All material/大学课程/大四(上)/程序设计与算法综合训练/F429ZGT6/Drivers/CMSIS/NN",
+    "cmake.sourceDirectory": "${workspaceFolder}/Drivers/CMSIS/NN",
 
     "files.associations": 
     {

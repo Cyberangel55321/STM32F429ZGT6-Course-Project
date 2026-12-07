@@ -81,6 +81,16 @@ CommandId CommandParser_FeedByte(CommandParser *parser, uint8_t byte)
       {
         command = COMMAND_BIN_STOP;
       }
+      else if ((parser->length == 8U) &&
+               (memcmp(parser->buffer, "AI_START", 8U) == 0))
+      {
+        command = COMMAND_AI_START;
+      }
+      else if ((parser->length == 7U) &&
+               (memcmp(parser->buffer, "AI_STOP", 7U) == 0))
+      {
+        command = COMMAND_AI_STOP;
+      }
       else if (parser->length != 0U)
       {
         command = COMMAND_UNKNOWN;

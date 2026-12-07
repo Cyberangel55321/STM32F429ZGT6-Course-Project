@@ -19,30 +19,26 @@ MPU6050 六轴 100 Hz
 -> 数据集验证与划分
 -> RTX 4060 PyTorch GPU 训练
 -> 电脑端实时推理
--> STM32 板端量化推理
+-> STM32 板端 C 推理
 -> 单文件 EXE 与报告
 ```
 
-## 当前进度
+## 当前项目状态
 
-已完成：
+项目已完成并通过用户实物验收。
 
-- STM32 时钟、I2C1、USART1 和二进制协议；
-- PySide6 串口控制；
-- 上/下/左/右/前/后/idle 连续录制；
-- `session02` 七类各 50 次；
-- `session03` 七类各 10 次；
-- 数据集划分和质量报告；
-- PyTorch CUDA GPU 训练；
-- 独立测试准确率 95.71%，宏平均 F1 95.62%。
+已确认：
 
-尚未完成：
+- STM32 板端七类手势识别正常；
+- 电脑端外部 GPU 七类手势识别正常；
+- 重复启动数据流后 MPU6050 不再输出全 0；
+- 登录、串口连接、启动、停止、退出均正常；
+- 正式演示 EXE、登录页、任务栏和窗口图标正常；
+- 固件源码、模型、训练报告、课程文档和最终 EXE 均已保留。
 
-- 电脑端实时滑窗推理；
-- 板端模型转换、量化和部署；
-- 正式 PySide6 识别界面；
-- PyInstaller EXE；
-- 课程报告与最终演示。
+最终清理已删除 `.venv-torch`、打包工作区、Keil 生成目标文件、Python
+缓存、重复说明文件和废弃批处理脚本。保留 `.venv`、`.python-runtime`、
+`run.bat` 和 `run_inference_gui.bat`，便于后续源码运行或新增需求。
 
 ## 目录
 
@@ -60,11 +56,12 @@ doc/reference/                                 项目文档
 
 ## 环境
 
-- `.venv`：PySide6 Essentials + pyserial；
+- `.venv`：统一开发环境，包含 PySide6、qfluentwidgets、PyQtGraph、pyserial、PyInstaller、PyTorch CUDA 和训练依赖；
 - `.python-runtime`：上位机 Python 运行时；
-- `.venv-torch`：PyTorch CUDA 2.2.2+cu121 训练与推理环境。
+- `.venv-torch`：已废弃，不再使用；所有开发依赖统一安装到 `.venv`。
 
-训练必须使用 RTX 4060 的 `cuda:0`，禁止 CPU 回退。
+如需重建整个开发环境，只需在 `.venv` 中安装 `requirements.txt`。正式发布
+EXE 的外部 GPU 模式不依赖项目开发环境，而是按发布说明查找本机外部 GPU Python。
 
 ## 常用命令
 
@@ -72,6 +69,22 @@ doc/reference/                                 项目文档
 
 ```powershell
 .\run.bat
+```
+
+启动正式板端推理演示：
+
+```powershell
+.\run_inference_gui.bat
+```
+
+当前 `run_inference_gui.bat` 默认进入板端模式；选择电脑 GPU 时由外部 Python 启动 Torch，不在主进程加载 Torch。
+
+构建正式演示 EXE：
+
+```powershell
+$env:PATH="$env:SystemRoot\System32;$env:SystemRoot"
+$env:PYTHONNOUSERSITE="1"
+.\.venv\Scripts\pyinstaller.exe --noconfirm --clean packaging\STM32GestureDemo.spec --distpath build\packaging-final\dist --workpath build\packaging-final\work
 ```
 
 构建数据集报告：
@@ -83,7 +96,7 @@ doc/reference/                                 项目文档
 GPU 训练：
 
 ```powershell
-.\.venv-torch\Scripts\python.exe -m host.training.model
+.\.venv\Scripts\python.exe -m host.training.model
 ```
 
 上位机测试：
@@ -95,7 +108,13 @@ GPU 训练：
 GPU 训练测试：
 
 ```powershell
-.\.venv-torch\Scripts\python.exe -m unittest host.tests.test_training -v
+.\.venv\Scripts\python.exe -m unittest host.tests.test_training -v
+```
+
+板端部署说明：
+
+```text
+doc/reference/板端推理部署与验证.md
 ```
 
 ## 协作规则

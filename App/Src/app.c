@@ -1,5 +1,6 @@
 #include "app.h"
 
+#include "board_gesture.h"
 #include "command_parser.h"
 #include "mpu6050.h"
 #include "sensor_frame.h"
@@ -10,10 +11,13 @@
 static CommandParser commandParser;
 static uint8_t applicationStreaming;
 static uint8_t applicationBinary;
+static uint8_t applicationBoardInference;
 static uint8_t mpuReady;
 static uint32_t lastSampleTick;
 static uint32_t streamSequence;
 static uint32_t frameSequence;
+static uint32_t boardResultSequence;
+static BoardGesture boardGesture;
 
 static uint8_t App_EnsureMpuReady(void)
 {
@@ -23,6 +27,12 @@ static uint8_t App_EnsureMpuReady(void)
   }
 
   return mpuReady;
+}
+
+static uint8_t App_InitializeMpuForStream(void)
+{
+  mpuReady = 0U;
+  return App_EnsureMpuReady();
 }
 
 static void App_SendRawData(const MPU6050_RawData *rawData)
@@ -121,16 +131,76 @@ static void App_CopyFrameData(
   frameData->gyroZ = rawData->gyroZ;
 }
 
+static int App_ScaledInteger(float value, float scale)
+{
+  float scaled = value * scale;
+  return (int)(scaled + ((scaled >= 0.0f) ? 0.5f : -0.5f));
+}
+
+static void App_SendBoardInferenceResult(
+    const BoardGestureResult *result,
+    uint32_t sampleTick)
+{
+  char response[224];
+  int length = snprintf(
+      response,
+      sizeof(response),
+      "AI,%lu,%lu,%s,%s,%d,%u,%d,%d,%d,%d,%d,%d,%d\r\n",
+      (unsigned long)boardResultSequence,
+      (unsigned long)sampleTick,
+      BoardGesture_ClassName(result->currentClass),
+      BoardGesture_ClassName(result->votedClass),
+      App_ScaledInteger(result->confidence, 1000.0f),
+      (unsigned int)result->voteCount,
+      App_ScaledInteger(result->probabilities[0], 1000.0f),
+      App_ScaledInteger(result->probabilities[1], 1000.0f),
+      App_ScaledInteger(result->probabilities[2], 1000.0f),
+      App_ScaledInteger(result->probabilities[3], 1000.0f),
+      App_ScaledInteger(result->probabilities[4], 1000.0f),
+      App_ScaledInteger(result->probabilities[5], 1000.0f),
+      App_ScaledInteger(result->probabilities[6], 1000.0f));
+
+  if ((length > 0) && ((uint32_t)length < sizeof(response)))
+  {
+    (void)SerialPort_WriteBlocking(
+        (const uint8_t *)response,
+        (uint16_t)length,
+        20U);
+    boardResultSequence++;
+  }
+}
+
+static void App_SendBoardCollect(uint16_t sampleCount)
+{
+  char response[40];
+  int length = snprintf(
+      response,
+      sizeof(response),
+      "AI,COLLECT,%u\r\n",
+      (unsigned int)sampleCount);
+
+  if ((length > 0) && ((uint32_t)length < sizeof(response)))
+  {
+    (void)SerialPort_WriteBlocking(
+        (const uint8_t *)response,
+        (uint16_t)length,
+        20U);
+  }
+}
+
 void App_Init(void)
 {
   SerialPort_Init();
   CommandParser_Init(&commandParser);
   applicationStreaming = 0U;
   applicationBinary = 0U;
+  applicationBoardInference = 0U;
   mpuReady = 0U;
   lastSampleTick = 0U;
   streamSequence = 0U;
   frameSequence = 0U;
+  boardResultSequence = 0U;
+  BoardGesture_Init(&boardGesture);
 }
 
 void App_Run(void)
@@ -152,16 +222,19 @@ void App_Run(void)
       {
         static const uint8_t response[] = "ACK,START\r\n";
 
-        if (App_EnsureMpuReady() == 0U)
+        if (App_InitializeMpuForStream() == 0U)
         {
           static const uint8_t errorResponse[] = "ERR,IMU_INIT\r\n";
           applicationStreaming = 0U;
+          applicationBinary = 0U;
+          applicationBoardInference = 0U;
           (void)SerialPort_WriteBlocking(errorResponse, (uint16_t)(sizeof(errorResponse) - 1U), 10U);
         }
         else
         {
           applicationStreaming = 1U;
           applicationBinary = 0U;
+          applicationBoardInference = 0U;
           lastSampleTick = HAL_GetTick();
           streamSequence = 0U;
           (void)SerialPort_WriteBlocking(response, (uint16_t)(sizeof(response) - 1U), 10U);
@@ -174,6 +247,7 @@ void App_Run(void)
         static const uint8_t response[] = "ACK,STOP\r\n";
         applicationStreaming = 0U;
         applicationBinary = 0U;
+        applicationBoardInference = 0U;
         (void)SerialPort_WriteBlocking(response, (uint16_t)(sizeof(response) - 1U), 10U);
         break;
       }
@@ -189,6 +263,16 @@ void App_Run(void)
           (void)SerialPort_WriteBlocking(
               binaryStreamingResponse,
               (uint16_t)(sizeof(binaryStreamingResponse) - 1U),
+              10U);
+        }
+        else if ((applicationStreaming != 0U) &&
+                 (applicationBoardInference != 0U))
+        {
+          static const uint8_t boardResponse[] =
+              "STATE,BOARD_INFERENCE\r\n";
+          (void)SerialPort_WriteBlocking(
+              boardResponse,
+              (uint16_t)(sizeof(boardResponse) - 1U),
               10U);
         }
         else if (applicationStreaming != 0U)
@@ -316,11 +400,12 @@ void App_Run(void)
       {
         static const uint8_t response[] = "ACK,BIN_START\r\n";
 
-        if (App_EnsureMpuReady() == 0U)
+        if (App_InitializeMpuForStream() == 0U)
         {
           static const uint8_t errorResponse[] = "ERR,IMU_INIT\r\n";
           applicationStreaming = 0U;
           applicationBinary = 0U;
+          applicationBoardInference = 0U;
           (void)SerialPort_WriteBlocking(
               errorResponse,
               (uint16_t)(sizeof(errorResponse) - 1U),
@@ -330,6 +415,7 @@ void App_Run(void)
         {
           applicationStreaming = 1U;
           applicationBinary = 1U;
+          applicationBoardInference = 0U;
           lastSampleTick = HAL_GetTick();
           frameSequence = 0U;
           (void)SerialPort_WriteBlocking(response, (uint16_t)(sizeof(response) - 1U), 10U);
@@ -342,7 +428,52 @@ void App_Run(void)
         static const uint8_t response[] = "ACK,BIN_STOP\r\n";
         applicationStreaming = 0U;
         applicationBinary = 0U;
+        applicationBoardInference = 0U;
         (void)SerialPort_WriteBlocking(response, (uint16_t)(sizeof(response) - 1U), 10U);
+        break;
+      }
+
+      case COMMAND_AI_START:
+      {
+        static const uint8_t response[] = "ACK,AI_START\r\n";
+
+        if (App_InitializeMpuForStream() == 0U)
+        {
+          static const uint8_t errorResponse[] = "ERR,IMU_INIT\r\n";
+          applicationStreaming = 0U;
+          applicationBinary = 0U;
+          applicationBoardInference = 0U;
+          (void)SerialPort_WriteBlocking(
+              errorResponse,
+              (uint16_t)(sizeof(errorResponse) - 1U),
+              10U);
+        }
+        else
+        {
+          applicationStreaming = 1U;
+          applicationBinary = 0U;
+          applicationBoardInference = 1U;
+          lastSampleTick = HAL_GetTick();
+          boardResultSequence = 0U;
+          BoardGesture_Init(&boardGesture);
+          (void)SerialPort_WriteBlocking(
+              response,
+              (uint16_t)(sizeof(response) - 1U),
+              10U);
+        }
+        break;
+      }
+
+      case COMMAND_AI_STOP:
+      {
+        static const uint8_t response[] = "ACK,AI_STOP\r\n";
+        applicationStreaming = 0U;
+        applicationBinary = 0U;
+        applicationBoardInference = 0U;
+        (void)SerialPort_WriteBlocking(
+            response,
+            (uint16_t)(sizeof(response) - 1U),
+            10U);
         break;
       }
 
@@ -375,7 +506,40 @@ void App_Run(void)
 
       if (MPU6050_ReadRaw(&rawData) == HAL_OK)
       {
-        if (applicationBinary != 0U)
+        if (applicationBoardInference != 0U)
+        {
+          BoardGestureResult result;
+          float accelX = (float)rawData.accelX / 16384.0f;
+          float accelY = (float)rawData.accelY / 16384.0f;
+          float accelZ = (float)rawData.accelZ / 16384.0f;
+          float gyroX = (float)rawData.gyroX / 131.0f;
+          float gyroY = (float)rawData.gyroY / 131.0f;
+          float gyroZ = (float)rawData.gyroZ / 131.0f;
+
+          if (BoardGesture_Push(
+                  &boardGesture,
+                  accelX,
+                  accelY,
+                  accelZ,
+                  gyroX,
+                  gyroY,
+                  gyroZ,
+                  &result) != 0U)
+          {
+            App_SendBoardInferenceResult(&result, now);
+          }
+          else
+          {
+            uint16_t sampleCount =
+                BoardGesture_SampleCount(&boardGesture);
+            if ((sampleCount < 200U) &&
+                ((sampleCount % 20U) == 0U))
+            {
+              App_SendBoardCollect(sampleCount);
+            }
+          }
+        }
+        else if (applicationBinary != 0U)
         {
           SensorFrameData frameData;
           uint8_t frame[SENSOR_FRAME_LENGTH];
@@ -399,6 +563,7 @@ void App_Run(void)
             static const uint8_t response[] = "ERR,FRAME_ENCODE\r\n";
             applicationStreaming = 0U;
             applicationBinary = 0U;
+            applicationBoardInference = 0U;
             (void)SerialPort_WriteBlocking(
                 response,
                 (uint16_t)(sizeof(response) - 1U),
@@ -416,6 +581,7 @@ void App_Run(void)
         static const uint8_t response[] = "ERR,IMU_READ\r\n";
         applicationStreaming = 0U;
         applicationBinary = 0U;
+        applicationBoardInference = 0U;
         (void)SerialPort_WriteBlocking(response, (uint16_t)(sizeof(response) - 1U), 10U);
       }
     }

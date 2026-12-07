@@ -568,6 +568,26 @@
           </Files>
         </Group>
         <Group>
+          <GroupName>Algorithm</GroupName>
+          <Files>
+            <File>
+              <FileName>board_gesture.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>../Algorithm/Src/board_gesture.c</FilePath>
+            </File>
+            <File>
+              <FileName>gesture_model.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>../Algorithm/Src/gesture_model.c</FilePath>
+            </File>
+            <File>
+              <FileName>gesture_model_data.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>../Algorithm/Model/gesture_model_data.c</FilePath>
+            </File>
+          </Files>
+        </Group>
+        <Group>
           <GroupName>Drivers/STM32F4xx_HAL_Driver</GroupName>
           <Files>
             <File>

@@ -1,0 +1,37 @@
+STM32 手势识别系统 GPU 外部环境说明
+
+正式演示 EXE 不包含 PyTorch 和 CUDA。使用电脑 GPU 推理前，请在本机安装：
+
+1. Windows 10/11。
+2. NVIDIA 显卡驱动。
+3. Python 3.12 64 位。
+4. requirements-gpu-runtime.txt 中的依赖。
+
+推荐在 EXE 所在目录打开命令提示符，使用相对路径创建环境：
+
+py -3.12 -m venv .gpu-runtime
+.gpu-runtime\Scripts\python.exe -m pip install --upgrade pip
+.gpu-runtime\Scripts\python.exe -m pip install -r requirements-gpu-runtime.txt
+
+启动 STM32Gesture.exe 后选择“电脑 GPU”。程序会依次查找：
+
+1. 环境变量 STM32_GPU_PYTHON；相对值按项目根目录解析。
+2. 项目根目录 .venv\Scripts\python.exe。
+3. EXE 上级目录 .venv\Scripts\python.exe。
+4. EXE 同级 .gpu-runtime\Scripts\python.exe。
+
+程序会自动枚举可用 NVIDIA GPU，优先选择当前空闲显存最多的显卡。多显卡
+环境可设置 STM32_GPU_DEVICE=0、1 等设备编号。当前 PowerShell 临时指定：
+
+$env:STM32_GPU_DEVICE="1"
+.\run_inference_gui.bat
+
+需要长期生效时，可在新的命令窗口执行以下命令，然后重新启动程序：
+
+setx STM32_GPU_DEVICE "1"
+
+GPU 就绪后，主界面右上角会显示实际显卡简称和状态，例如：
+
+RTX 4060 Laptop GPU · 实时识别中
+
+板端推理不需要上述 GPU 环境。

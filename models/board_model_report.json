@@ -1,0 +1,31 @@
+{
+  "class_names": [
+    "up",
+    "down",
+    "left",
+    "right",
+    "forward",
+    "backward",
+    "idle"
+  ],
+  "input_shape": [
+    200,
+    6
+  ],
+  "conv1_weight_shape": [
+    16,
+    6,
+    5
+  ],
+  "conv2_weight_shape": [
+    32,
+    16,
+    3
+  ],
+  "dense_weight_shape": [
+    7,
+    32
+  ],
+  "header": "Algorithm\\Model\\gesture_model_data.h",
+  "source": "Algorithm\\Model\\gesture_model_data.c"
+}
