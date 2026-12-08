@@ -10,6 +10,13 @@
 up / down / left / right / forward / backward / idle
 ```
 
+## µÇÂ¼ÕËºÅ
+
+```text
+admin
+123456
+```
+
 ## Ä¿Â¼
 
 ```text
